@@ -885,5 +885,64 @@
 
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
+
+<script id="lamer-native-voice-patch">
+(function(){
+  async function lamerCaptureVoice(onTranscript, onAudioClip, onStatus){
+    const cap = window.Capacitor;
+    const nativeSR = cap && cap.Plugins && cap.Plugins.SpeechRecognition;
+    try {
+      if (cap && cap.isNativePlatform && cap.isNativePlatform() && nativeSR) {
+        onStatus && onStatus('جاري طلب صلاحية الميكروفون...');
+        const perm = await nativeSR.requestPermissions();
+        if (perm && perm.speechRecognition === 'granted') {
+          onStatus && onStatus('تحدث الآن (عربي / مصري)...');
+          const res = await nativeSR.start({
+            language: 'ar-EG',
+            maxResults: 3,
+            prompt: 'انطق اسم المنتج والكمية',
+            partialResults: false,
+            popup: true
+          });
+          const text = res && res.matches && res.matches[0];
+          if (text) { onTranscript(text); return; }
+        }
+      }
+    } catch (e) {}
+
+    const WebSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (WebSR) {
+      try {
+        await new Promise((resolve, reject) => {
+          const rec = new WebSR();
+          rec.lang = 'ar-EG';
+          rec.interimResults = false;
+          rec.onresult = (e) => { onTranscript(e.results[0][0].transcript); resolve(); };
+          rec.onerror = reject;
+          rec.start();
+        });
+        return;
+      } catch (e) {}
+    }
+
+    onStatus && onStatus('تسجيل صوتي احتياطي (5 ثوانٍ)...');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      const reader = new FileReader();
+      reader.onloadend = () => onAudioClip && onAudioClip(reader.result);
+      reader.readAsDataURL(blob);
+    };
+    recorder.start();
+    setTimeout(() => { if (recorder.state !== 'inactive') recorder.stop(); }, 5000);
+  }
+  window.lamerCaptureVoice = lamerCaptureVoice;
+})();
+</script>
+
 </body>
 </html>
