@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f3443">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>معرض La Mer - نواقص المعرض</title>
+
+    <!-- Google Fonts: Cairo & Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Config for La Mer Palette -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        lamer: {
+                            dark: '#0f3443',
+                            teal: '#006d77',
+                            light: '#83c5be',
+                            bg: '#f4f7f8',
+                            gold: '#d4a373',
+                            goldDark: '#b07d48',
+                            sand: '#fefae0',
+                        }
+                    },
+                    boxShadow: {
+                        'mic': '0 10px 35px -5px rgba(0, 109, 119, 0.45)',
+                        'mic-active': '0 0 0 18px rgba(0, 109, 119, 0.18), 0 0 0 36px rgba(0, 109, 119, 0.08)',
+                        'card': '0 4px 20px -2px rgba(15, 52, 67, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #e6ecee;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Pulse animation for active voice recording */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
+            70% { transform: scale(1.03); box-shadow: 0 0 0 24px rgba(220, 38, 38, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+        .recording-active {
+            animation: pulse-ring 1.5s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+        }
+
+        /* Subtle sound wave bars */
+        @keyframes wave {
+            0%, 100% { height: 6px; }
+            50% { height: 22px; }
+        }
+        .wave-bar {
+            width: 4px;
+            background-color: #ffffff;
+            border-radius: 9999px;
+            animation: wave 1s ease-in-out infinite;
+        }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.25s; }
+
+        /* Smooth transitions */
+        .view-section {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .hidden-view {
+            display: none !important;
+        }
+
+        /* Custom scrollbar for list */
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        /* Toast notification animation */
+        @keyframes toast-in {
+            0% { transform: translateY(-20px) scale(0.95); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .toast-show {
+            animation: toast-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex justify-center items-center min-h-screen bg-[#dfe7ea]">
+
+    <!-- Mobile App Container (Optimized for Redmi Note 10 Pro ratio on desktop, full screen on mobile) -->
+    <div id="app-shell" class="w-full max-w-[440px] h-[100dvh] sm:h-[92vh] sm:max-h-[880px] sm:rounded-[2.2rem] sm:shadow-2xl sm:border-[6px] sm:border-[#0f3443]/90 bg-lamer-bg flex flex-col overflow-hidden relative">
+
+        <!-- Toast Feedback Banner -->
+        <div id="toast" class="fixed sm:absolute top-16 left-4 right-4 z-50 pointer-events-none hidden">
+            <div class="bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3 toast-show">
+                <div class="flex items-center gap-2.5">
+                    <span class="bg-white/20 p-1.5 rounded-full">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                    </span>
+                    <span id="toast-message" class="font-bold text-sm">تم الحفظ في قائمة الشراء</span>
+                </div>
+                <span id="toast-badge" class="text-xs bg-white/20 px-2 py-0.5 rounded-lg font-semibold">فوري</span>
+            </div>
+        </div>
+
+        <!-- TOP HEADER (~8% Height) -->
+        <header class="bg-gradient-to-l from-lamer-dark to-lamer-teal text-white px-4 py-3 flex items-center justify-between shrink-0 shadow-md z-20">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20">
+                    <!-- Minimal Wave / La Mer Icon -->
+                    <svg class="w-5 h-5 text-lamer-light" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 15c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3.5-2 3.5-2M3 10c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3.5-2 3.5-2"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold leading-tight tracking-wide">معرض La Mer</h1>
+                    <p class="text-[11px] text-lamer-light/90 font-medium">نواقص المعرض وطلبات الزبائن</p>
+                </div>
+            </div>
+
+            <!-- Pending Items Counter Badge -->
+            <button onclick="switchTab('list')" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-3 py-1.5 rounded-full border border-white/20">
+                <span class="w-2 h-2 rounded-full bg-lamer-gold animate-pulse"></span>
+                <span class="text-xs font-bold">مطلوب:</span>
+                <span id="header-pending-count" class="text-xs font-black bg-lamer-gold text-lamer-dark px-1.5 py-0.5 rounded-full min-w-[20px] text-center">0</span>
+            </button>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 flex flex-col overflow-hidden relative">
+
+            <!-- ==========================================
+                 VIEW 1: RECORDING (80% Dedicated Home)
+                 ========================================== -->
+            <section id="view-record" class="view-section flex-1 flex flex-col justify-between p-4 h-full overflow-y-auto custom-scroll">
+                
+                <!-- Top Quick Input Card (Text + Optional Chips) -->
+                <div class="bg-white rounded-3xl p-4 shadow-card border border-slate-100 space-y-3 shrink-0">
+                    <div class="flex items-center justify-between">
+                        <label for="product-input" class="text-xs font-bold text-lamer-dark flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-lamer-teal" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                            إدخال كتابي أو تعديل النص الصوتي
+                        </label>
+                        <span id="input-method-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">جاهز</span>
+                    </div>
+
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="product-input" 
+                            placeholder="اكتب اسم المنتج الناقص هنا..."
+                            autocomplete="off"
+                            class="w-full bg-lamer-bg border-2 border-slate-200 focus:border-lamer-teal focus:bg-white rounded-2xl px-4 py-3.5 text-base font-bold text-lamer-dark placeholder:text-slate-400 outline-none transition"
+                        >
+                        <button id="clear-input-btn" onclick="clearInput()" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500 p-1">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Quick Optional Category Pills -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        <button type="button" onclick="selectCategory('عام')" data-cat="عام" class="cat-pill active-cat px-3 py-1 rounded-full text-xs font-bold border transition shrink-0 bg-lamer-dark text-white border-lamer-dark">عام</button>
+                        <button type="button" onclick="selectCategory('عطور')" data-cat="عطور" class="cat-pill px-3 py-1 rounded-full text-xs font-bold border transition shrink-0 bg-slate-50 text-slate-600 border-slate-200">عطور</button>
+                        <button type="button" onclick="selectCategory('مستحضرات')" data-cat="مستحضرات" class="cat-pill px-3 py-1 rounded-full text-xs font-bold border transition shrink-0 bg-slate-50 text-slate-600 border-slate-200">مستحضرات</button>
+                        <button type="button" onclick="selectCategory('إكسسوارات')" data-cat="إكسسوارات" class="cat-pill px-3 py-1 rounded-full text-xs font-bold border transition shrink-0 bg-slate-50 text-slate-600 border-slate-200">إكسسوارات</button>
+                        <button type="button" onclick="selectCategory('مقاس خاص')" data-cat="مقاس خاص" class="cat-pill px-3 py-1 rounded-full text-xs font-bold border transition shrink-0 bg-slate-50 text-slate-600 border-slate-200">مقاس خاص</button>
+                    </div>
+
+                    <!-- Priority & Quick Qty Row -->
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center gap-1.5 bg-lamer-bg rounded-xl p-1 border border-slate-200">
+                            <button type="button" onclick="changeQty(-1)" class="w-8 h-8 rounded-lg bg-white text-lamer-dark font-black text-base shadow-sm active:scale-90 transition">-</button>
+                            <span class="px-2 text-xs font-bold text-slate-500">العدد: <strong id="qty-display" class="text-lamer-dark text-sm">1</strong></span>
+                            <button type="button" onclick="changeQty(1)" class="w-8 h-8 rounded-lg bg-white text-lamer-dark font-black text-base shadow-sm active:scale-90 transition">+</button>
+                        </div>
+
+                        <button type="button" id="priority-toggle" onclick="togglePriority()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-lamer-bg text-slate-600 transition active:scale-95">
+                            <svg class="w-4 h-4 text-slate-400" id="priority-icon" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                            </svg>
+                            <span id="priority-label">أولوية عادية</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MASSIVE CENTRAL VOICE CAPTURE ZONE -->
+                <div class="flex-1 flex flex-col items-center justify-center my-4">
+                    <p id="voice-status-text" class="text-sm font-bold text-lamer-teal mb-4 text-center">
+                        اضغط للتحدث وتسجيل المنتج فوراً بالصوت
+                    </p>
+
+                    <button 
+                        id="mic-btn" 
+                        type="button" 
+                        onclick="toggleVoiceRecording()"
+                        class="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-gradient-to-br from-lamer-teal to-lamer-dark text-white shadow-mic flex flex-col items-center justify-center gap-2 transition-transform active:scale-95 relative"
+                    >
+                        <!-- Normal Mic Icon -->
+                        <svg id="mic-icon" class="w-14 h-14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                        </svg>
+
+                        <!-- Active Wave Animation (Hidden by default) -->
+                        <div id="wave-container" class="hidden flex items-center gap-1.5 h-10">
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                            <div class="wave-bar"></div>
+                        </div>
+
+                        <span id="mic-label" class="text-xs font-extrabold tracking-wide">اضغط وتكلم</span>
+                    </button>
+
+                    <!-- Auto-Save Switch -->
+                    <label class="mt-5 flex items-center gap-2 cursor-pointer select-none bg-white px-3.5 py-1.5 rounded-full border border-slate-200 shadow-sm">
+                        <input type="checkbox" id="auto-save-toggle" checked class="w-4 h-4 accent-lamer-teal rounded">
+                        <span class="text-xs font-bold text-slate-600">حفظ تلقائي فور انتهاء الكلام</span>
+                    </label>
+                </div>
+
+                <!-- MASSIVE INSTANT SAVE BUTTON -->
+                <div class="shrink-0 space-y-2">
+                    <button 
+                        id="save-btn"
+                        type="button" 
+                        onclick="saveProduct()"
+                        class="w-full py-4 rounded-2xl bg-gradient-to-l from-lamer-dark to-lamer-teal text-white font-black text-lg shadow-lg shadow-lamer-teal/30 flex items-center justify-center gap-2.5 active:scale-[0.98] transition"
+                    >
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        <span>حفظ فوري في قائمة الشراء</span>
+                    </button>
+
+                    <!-- Subtle Last Saved Preview -->
+                    <div id="last-saved-bar" class="text-center text-[11px] font-semibold text-slate-500 h-4">
+                        جاهز لتسجيل طلب جديد
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 VIEW 2: SHOPPING LIST (قائمة الشراء)
+                 ========================================== -->
+            <section id="view-list" class="view-section hidden-view flex-1 flex flex-col p-4 h-full overflow-hidden">
+                <!-- Search & Export Bar -->
+                <div class="flex items-center gap-2 mb-3 shrink-0">
+                    <div class="relative flex-1">
+                        <svg class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <input type="text" id="search-input" oninput="renderList()" placeholder="بحث في النواقص..." class="w-full bg-white border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-xs font-bold outline-none focus:border-lamer-teal">
+                    </div>
+
+                    <button onclick="openExportModal()" class="bg-lamer-dark text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                        <span>تصدير</span>
+                    </button>
+                </div>
+
+                <!-- Filter Tabs -->
+                <div class="flex items-center gap-2 mb-3 shrink-0 overflow-x-auto pb-1">
+                    <button onclick="setFilter('pending')" data-filter="pending" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lamer-teal text-white shadow-sm shrink-0">مطلوب للشراء</button>
+                    <button onclick="setFilter('all')" data-filter="all" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0">الكل</button>
+                    <button onclick="setFilter('high')" data-filter="high" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0">عاجل</button>
+                    <button onclick="setFilter('purchased')" data-filter="purchased" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0">تم الشراء</button>
+                </div>
+
+                <!-- Scrollable Product Cards -->
+                <div id="items-container" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 pb-4">
+                    <!-- Dynamic items injected here -->
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 VIEW 3: INSIGHTS & SETTINGS (الإحصائيات)
+                 ========================================== -->
+            <section id="view-stats" class="view-section hidden-view flex-1 flex flex-col p-4 h-full overflow-y-auto custom-scroll space-y-4">
+                <!-- KPI Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white p-4 rounded-2xl shadow-card border border-slate-100">
+                        <p class="text-[11px] font-bold text-slate-500">إجمالي النواقص المطلوبة</p>
+                        <p id="stat-pending" class="text-3xl font-black text-lamer-teal mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-card border border-slate-100">
+                        <p class="text-[11px] font-bold text-slate-500">تم شراؤها</p>
+                        <p id="stat-purchased" class="text-3xl font-black text-emerald-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Most Requested Items -->
+                <div class="bg-white p-4 rounded-2xl shadow-card border border-slate-100">
+                    <h3 class="text-sm font-extrabold text-lamer-dark mb-3 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-lamer-gold"></span>
+                        المنتجات الأكثر طلباً من الزبائن
+                    </h3>
+                    <div id="top-requested-list" class="space-y-2 text-xs font-bold text-slate-600">
+                        <!-- Dynamic top items -->
+                    </div>
+                </div>
+
+                <!-- Data Management -->
+                <div class="bg-white p-4 rounded-2xl shadow-card border border-slate-100 space-y-2.5">
+                    <h3 class="text-sm font-extrabold text-lamer-dark mb-2">إدارة البيانات والنسخ الاحتياطي</h3>
+                    
+                    <button onclick="downloadBackupJSON()" class="w-full py-2.5 px-4 rounded-xl bg-lamer-bg hover:bg-slate-200 text-lamer-dark font-bold text-xs flex items-center justify-between transition">
+                        <span>تحميل نسخة احتياطية (JSON)</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    </button>
+
+                    <button onclick="clearPurchased()" class="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs flex items-center justify-between transition">
+                        <span>مسح العناصر التي تم شراؤها فقط</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+
+                    <button onclick="resetAllData()" class="w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs flex items-center justify-between transition">
+                        <span>تصفير ومسح جميع البيانات</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </button>
+                </div>
+
+                <p class="text-center text-[11px] text-slate-400 font-semibold pt-2">
+                    مصمم خصيصاً لمعرض La Mer • متوافق مع Redmi Note 10 Pro
+                </p>
+            </section>
+        </main>
+
+        <!-- BOTTOM NAVIGATION BAR (~9% Height) -->
+        <nav class="bg-white border-t border-slate-200 px-3 py-2 flex items-center justify-around shrink-0 z-20 shadow-[0_-4px_15px_rgba(0,0,0,0.04)]">
+            <button onclick="switchTab('record')" id="nav-record" class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-lamer-teal bg-lamer-teal/10 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                </svg>
+                <span class="text-[11px] font-extrabold">التسجيل</span>
+            </button>
+
+            <button onclick="switchTab('list')" id="nav-list" class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-slate-400 transition relative">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                </svg>
+                <span class="text-[11px] font-extrabold">قائمة الشراء</span>
+                <span id="nav-badge" class="hidden absolute top-1 left-2 bg-lamer-gold text-lamer-dark text-[9px] font-black px-1.5 rounded-full">0</span>
+            </button>
+
+            <button onclick="switchTab('stats')" id="nav-stats" class="nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-slate-400 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <span class="text-[11px] font-extrabold">الإحصائيات</span>
+            </button>
+        </nav>
+
+        <!-- EXPORT MODAL -->
+        <div id="export-modal" class="hidden fixed sm:absolute inset-0 bg-lamer-dark/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-lamer-dark text-base">مشاركة وتصدير قائمة الشراء</h3>
+                    <button onclick="closeExportModal()" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
+                </div>
+                <p class="text-xs text-slate-500 font-semibold">اختر الطريقة المناسبة لإرسال النواقص للمورد أو حفظها:</p>
+                
+                <button onclick="shareWhatsApp()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow active:scale-95 transition">
+                    <span>نسخ ومشاركة عبر واتساب</span>
+                </button>
+                <button onclick="exportCSV()" class="w-full py-3 rounded-2xl bg-lamer-teal text-white font-bold text-sm flex items-center justify-center gap-2 shadow active:scale-95 transition">
+                    <span>تحميل ملف Excel / CSV</span>
+                </button>
+                <button onclick="closeExportModal()" class="w-full py-2.5 rounded-2xl bg-slate-100 text-slate-600 font-bold text-sm">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Storage Key
+        const STORAGE_KEY = 'lamer_missing_products_v1';
+
+        // App State
+        let items = [];
+        let selectedCategory = 'عام';
+        let selectedQty = 1;
+        let isHighPriority = false;
+        let currentFilter = 'pending';
+        let lastInputMethod = 'text';
+        let isRecording = false;
+        let recognition = null;
+
+        // Default realistic sample data for first launch
+        const SAMPLE_ITEMS = [
+            {
+                id: 'sample-1',
+                name: 'عطر سوفاج ديور 100 مل',
+                category: 'عطور',
+                qty: 2,
+                requests: 3,
+                priority: 'high',
+                method: 'voice',
+                status: 'pending',
+                timestamp: Date.now() - 3600000 * 2
+            },
+            {
+                id: 'sample-2',
+                name: 'كريم ترطيب لاروش بوزيه',
+                category: 'مستحضرات',
+                qty: 1,
+                requests: 2,
+                priority: 'normal',
+                method: 'text',
+                status: 'pending',
+                timestamp: Date.now() - 3600000 * 5
+            },
+            {
+                id: 'sample-3',
+                name: 'مجموعة فرش مكياج احترافية',
+                category: 'إكسسوارات',
+                qty: 1,
+                requests: 1,
+                priority: 'normal',
+                method: 'voice',
+                status: 'purchased',
+                timestamp: Date.now() - 86400000
+            }
+        ];
+
+        // Load data on startup
+        function initApp() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    items = JSON.parse(saved);
+                } catch (e) {
+                    items = [...SAMPLE_ITEMS];
+                }
+            } else {
+                items = [...SAMPLE_ITEMS];
+                persistData();
+            }
+
+            setupInputListeners();
+            setupSpeechRecognition();
+            updateCountsAndUI();
+        }
+
+        function persistData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            updateCountsAndUI();
+        }
+
+        function setupInputListeners() {
+            const input = document.getElementById('product-input');
+            const clearBtn = document.getElementById('clear-input-btn');
+            const badge = document.getElementById('input-method-badge');
+
+            input.addEventListener('input', () => {
+                if (input.value.trim().length > 0) {
+                    clearBtn.classList.remove('hidden');
+                    if (!isRecording) {
+                        lastInputMethod = 'text';
+                        badge.textContent = 'كتابة';
+                    }
+                } else {
+                    clearBtn.classList.add('hidden');
+                    badge.textContent = 'جاهز';
+                }
+            });
+
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    saveProduct();
+                }
+            });
+        }
+
+        function clearInput() {
+            const input = document.getElementById('product-input');
+            input.value = '';
+            document.getElementById('clear-input-btn').classList.add('hidden');
+            document.getElementById('input-method-badge').textContent = 'جاهز';
+            input.focus();
+        }
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-pill active-cat px-3 py-1 rounded-full text-xs font-bold border transition shrink-0 bg-lamer-dark text-white border-lamer-dark';
+                } else {
+                    btn.className = 'cat-pill px-3 py-1 rounded-full text-xs font-bold border transition shrink-0 bg-slate-50 text-slate-600 border-slate-200';
+                }
+            });
+        }
+
+        function changeQty(delta) {
+            selectedQty = Math.max(1, selectedQty + delta);
+            document.getElementById('qty-display').textContent = selectedQty;
+        }
+
+        function togglePriority() {
+            isHighPriority = !isHighPriority;
+            const btn = document.getElementById('priority-toggle');
+            const icon = document.getElementById('priority-icon');
+            const label = document.getElementById('priority-label');
+
+            if (isHighPriority) {
+                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-lamer-gold bg-lamer-sand text-lamer-goldDark transition active:scale-95';
+                icon.classList.replace('text-slate-400', 'text-lamer-goldDark');
+                label.textContent = 'أولوية عاجلة';
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-lamer-bg text-slate-600 transition active:scale-95';
+                icon.classList.replace('text-lamer-goldDark', 'text-slate-400');
+                label.textContent = 'أولوية عادية';
+            }
+        }
+
+        // Web Speech API Setup (Egyptian / Standard Arabic)
+        function setupSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                document.getElementById('voice-status-text').textContent = 'المتصفح لا يدعم الإدخال الصوتي المباشر، استخدم الكتابة.';
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ar-EG';
+            recognition.continuous = false;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                lastInputMethod = 'voice';
+                document.getElementById('mic-btn').classList.add('recording-active');
+                document.getElementById('mic-icon').classList.add('hidden');
+                document.getElementById('wave-container').classList.remove('hidden');
+                document.getElementById('mic-label').textContent = 'جاري الاستماع...';
+                document.getElementById('voice-status-text').textContent = 'تحدث الآن باسم المنتج الناقص...';
+                document.getElementById('input-method-badge').textContent = 'صوتي 🎤';
+            };
+
+            recognition.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                const input = document.getElementById('product-input');
+                input.value = transcript.trim();
+                document.getElementById('clear-input-btn').classList.remove('hidden');
+            };
+
+            recognition.onerror = (event) => {
+                stopRecordingUI();
+                if (event.error !== 'no-speech') {
+                    showToast('تعذر التقاط الصوت، حاول مرة أخرى', 'تنبيه', true);
+                }
+            };
+
+            recognition.onend = () => {
+                stopRecordingUI();
+                const text = document.getElementById('product-input').value.trim();
+                const autoSave = document.getElementById('auto-save-toggle').checked;
+                if (text.length > 1 && autoSave) {
+                    saveProduct();
+                }
+            };
+        }
+
+        function stopRecordingUI() {
+            isRecording = false;
+            document.getElementById('mic-btn').classList.remove('recording-active');
+            document.getElementById('mic-icon').classList.remove('hidden');
+            document.getElementById('wave-container').classList.add('hidden');
+            document.getElementById('mic-label').textContent = 'اضغط وتكلم';
+            document.getElementById('voice-status-text').textContent = 'اضغط للتحدث وتسجيل المنتج فوراً بالصوت';
+        }
+
+        function toggleVoiceRecording() {
+            if (!recognition) {
+                showToast('خاصية الصوت غير مدعومة في هذا المتصفح', 'خطأ', true);
+                return;
+            }
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    recognition.stop();
+                }
+            }
+        }
+
+        // Save Product (Increments request counter if exact/similar name already exists as pending)
+        function saveProduct() {
+            const input = document.getElementById('product-input');
+            const name = input.value.trim();
+
+            if (!name) {
+                showToast('من فضلك اكتب أو انطق اسم المنتج أولاً', 'تنبيه', true);
+                input.focus();
+                return;
+            }
+
+            const existing = items.find(i => i.status === 'pending' && i.name.toLowerCase() === name.toLowerCase());
+
+            if (existing) {
+                existing.requests = (existing.requests || 1) + 1;
+                existing.qty += selectedQty;
+                if (isHighPriority) existing.priority = 'high';
+                existing.timestamp = Date.now();
+                showToast(`تم زيادة عدّاد الطلبات لـ "${name}"`, `الطلب رقم ${existing.requests}`);
+            } else {
+                items.unshift({
+                    id: 'item-' + Date.now(),
+                    name,
+                    category: selectedCategory,
+                    qty: selectedQty,
+                    requests: 1,
+                    priority: isHighPriority ? 'high' : 'normal',
+                    method: lastInputMethod,
+                    status: 'pending',
+                    timestamp: Date.now()
+                });
+                showToast(`تم الحفظ: ${name}`, lastInputMethod === 'voice' ? 'صوتي' : 'كتابي');
+            }
+
+            persistData();
+            document.getElementById('last-saved-bar').textContent = `آخر حفظ: ${name} (${new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })})`;
+
+            // Reset quick form for next customer immediately
+            input.value = '';
+            document.getElementById('clear-input-btn').classList.add('hidden');
+            document.getElementById('input-method-badge').textContent = 'جاهز';
+            selectedQty = 1;
+            document.getElementById('qty-display').textContent = '1';
+            if (isHighPriority) togglePriority();
+            lastInputMethod = 'text';
+        }
+
+        function showToast(message, badge = 'فوري', isWarning = false) {
+            const toast = document.getElementById('toast');
+            const inner = toast.firstElementChild;
+            document.getElementById('toast-message').textContent = message;
+            document.getElementById('toast-badge').textContent = badge;
+
+            inner.className = isWarning
+                ? 'bg-amber-600 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3 toast-show'
+                : 'bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3 toast-show';
+
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+        }
+
+        // Navigation
+        function switchTab(tab) {
+            ['record', 'list', 'stats'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden-view', t !== tab);
+                const navBtn = document.getElementById('nav-' + t);
+                if (t === tab) {
+                    navBtn.className = 'nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-lamer-teal bg-lamer-teal/10 transition relative';
+                } else {
+                    navBtn.className = 'nav-btn flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-slate-400 transition relative';
+                }
+            });
+
+            if (tab === 'list') renderList();
+            if (tab === 'stats') renderStats();
+        }
+
+        function updateCountsAndUI() {
+            const pendingCount = items.filter(i => i.status === 'pending').length;
+            document.getElementById('header-pending-count').textContent = pendingCount;
+            const navBadge = document.getElementById('nav-badge');
+            if (pendingCount > 0) {
+                navBadge.textContent = pendingCount;
+                navBadge.classList.remove('hidden');
+            } else {
+                navBadge.classList.add('hidden');
+            }
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-lamer-teal text-white shadow-sm shrink-0';
+                } else {
+                    btn.className = 'filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 shrink-0';
+                }
+            });
+            renderList();
+        }
+
+        function renderList() {
+            const container = document.getElementById('items-container');
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+
+            let filtered = items.filter(item => {
+                const matchesQuery = item.name.toLowerCase().includes(query) || item.category.toLowerCase().includes(query);
+                if (!matchesQuery) return false;
+                if (currentFilter === 'pending') return item.status === 'pending';
+                if (currentFilter === 'purchased') return item.status === 'purchased';
+                if (currentFilter === 'high') return item.status === 'pending' && item.priority === 'high';
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-slate-100 mt-4">
+                        <p class="text-slate-400 font-bold text-sm">لا توجد منتجات في هذه القائمة حالياً</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const isDone = item.status === 'purchased';
+                const timeStr = new Date(item.timestamp).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' });
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 shadow-card border ${item.priority === 'high' && !isDone ? 'border-lamer-gold' : 'border-slate-100'} flex items-center justify-between gap-3 transition ${isDone ? 'opacity-65' : ''}">
+                        <button onclick="toggleStatus('${item.id}')" class="w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition ${isDone ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 text-transparent hover:border-lamer-teal'}">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+                        </button>
+
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <p class="font-extrabold text-sm text-lamer-dark truncate ${isDone ? 'line-through text-slate-400' : ''}">${item.name}</p>
+                                ${item.priority === 'high' && !isDone ? '<span class="text-[9px] font-black bg-lamer-sand text-lamer-goldDark px-1.5 py-0.5 rounded">عاجل</span>' : ''}
+                            </div>
+                            <div class="flex items-center gap-2 mt-1 text-[10px] font-bold text-slate-500 flex-wrap">
+                                <span class="bg-slate-100 px-1.5 py-0.5 rounded">${item.category}</span>
+                                <span>الكمية: <strong class="text-lamer-dark">${item.qty}</strong></span>
+                                ${item.requests > 1 ? `<span class="bg-lamer-teal/10 text-lamer-teal px-1.5 py-0.5 rounded">طُلب ${item.requests} مرات</span>` : ''}
+                                <span>${item.method === 'voice' ? '🎤' : '⌨️'} ${timeStr}</span>
+                            </div>
+                        </div>
+
+                        <button onclick="deleteItem('${item.id}')" class="text-slate-300 hover:text-red-500 p-1.5 shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleStatus(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            item.status = item.status === 'pending' ? 'purchased' : 'pending';
+            persistData();
+            renderList();
+        }
+
+        function deleteItem(id) {
+            items = items.filter(i => i.id !== id);
+            persistData();
+            renderList();
+            showToast('تم حذف المنتج', 'تم');
+        }
+
+        function renderStats() {
+            const pending = items.filter(i => i.status === 'pending');
+            const purchased = items.filter(i => i.status === 'purchased');
+            document.getElementById('stat-pending').textContent = pending.length;
+            document.getElementById('stat-purchased').textContent = purchased.length;
+
+            const top = [...items].sort((a, b) => (b.requests || 1) - (a.requests || 1)).slice(0, 5);
+            const listEl = document.getElementById('top-requested-list');
+            if (top.length === 0) {
+                listEl.innerHTML = '<p class="text-slate-400">لا توجد بيانات كافية بعد</p>';
+                return;
+            }
+            listEl.innerHTML = top.map(i => `
+                <div class="flex items-center justify-between bg-lamer-bg px-3 py-2 rounded-xl">
+                    <span class="truncate">${i.name}</span>
+                    <span class="text-lamer-teal bg-white px-2 py-0.5 rounded-lg border border-slate-200 shrink-0">${i.requests || 1} طلبات</span>
+                </div>
+            `).join('');
+        }
+
+        // Export & Share Modal
+        function openExportModal() {
+            document.getElementById('export-modal').classList.remove('hidden');
+        }
+        function closeExportModal() {
+            document.getElementById('export-modal').classList.add('hidden');
+        }
+
+        function shareWhatsApp() {
+            const pending = items.filter(i => i.status === 'pending');
+            if (pending.length === 0) {
+                showToast('لا توجد نواقص مطلوبة للتصدير', 'تنبيه', true);
+                return;
+            }
+            let text = `📋 قائمة نواقص معرض La Mer (${new Date().toLocaleDateString('ar-EG')})\n\n`;
+            pending.forEach((item, idx) => {
+                text += `${idx + 1}. ${item.name} - الكمية: ${item.qty} (${item.category})${item.priority === 'high' ? ' [عاجل]' : ''}\n`;
+            });
+
+            // Clipboard fallback for iframe safety
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+
+            closeExportModal();
+            showToast('تم نسخ القائمة بنجاح وجاهزة للصق في واتساب', 'نسخ');
+        }
+
+        function exportCSV() {
+            const rows = [['اسم المنتج', 'القسم', 'الكمية', 'عدد الطلبات', 'الأولوية', 'الحالة']];
+            items.forEach(i => {
+                rows.push([i.name, i.category, i.qty, i.requests || 1, i.priority === 'high' ? 'عاجل' : 'عادي', i.status === 'pending' ? 'مطلوب' : 'تم الشراء']);
+            });
+            const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `la-mer-shopping-list.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            closeExportModal();
+            showToast('تم تحميل ملف CSV بنجاح', 'تم');
+        }
+
+        function downloadBackupJSON() {
+            const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lamer-backup-${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل النسخة الاحتياطية', 'JSON');
+        }
+
+        function clearPurchased() {
+            items = items.filter(i => i.status !== 'purchased');
+            persistData();
+            renderStats();
+            showToast('تم مسح العناصر المشتراة فقط', 'تنظيف');
+        }
+
+        function resetAllData() {
+            items = [];
+            persistData();
+            renderStats();
+            showToast('تم تصفير جميع البيانات بنجاح', 'تم');
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
